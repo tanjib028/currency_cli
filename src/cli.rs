@@ -61,10 +61,10 @@ fn parse_amount(s: &str) -> Result<f64, String> {
 }
 
 fn parse_currency(s: &str) -> Result<String, String> {
-    if s.len() == 3 && s.bytes().all(|b| b.is_ascii_alphabetic()) {
+    if (3..=4).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_alphabetic()) {
         Ok(s.to_ascii_uppercase())
     } else {
-        Err("currency must be a 3-letter code such as USD".into())
+        Err("currency must be a code such as USD".into())
     }
 }
 

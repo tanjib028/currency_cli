@@ -7,7 +7,7 @@
 
 # Currency CLI 💱
 
-A fast and flexible currency converter built in Rust using the [apilayer Exchange Rates Data API](https://apilayer.com/marketplace/exchangerates_data-api).
+A fast and flexible currency converter built in Rust using the free [Frankfurter](https://frankfurter.dev/) exchange rate API. No account or API key needed.
 
 🌐 **Website**: [currency-cli homepage](https://tanjib028.github.io/currency_cli/)  
 📦 **Download binaries**: [GitHub Releases](https://github.com/tanjib028/currency_cli/releases)
@@ -34,16 +34,6 @@ cd currency_cli
 cargo build --release
 ```
 
-## 🔑 API key
-
-Create your own key at [apilayer](https://apilayer.com/marketplace/exchangerates_data-api) and set it before running the tool:
-
-```bash
-export APILAYER_API_KEY="your-key"
-```
-
-Never commit your key to Git.
-
 ## 💻 Usage
 
 ```bash
@@ -56,6 +46,8 @@ currency-cli -O json convert 100 USD EUR
 
 CSV conversion rows are `from,to,amount,result,date`. Add `-v` to print the rate used.
 
+Rates are daily reference rates from central banks and other official sources, not live trading prices.
+
 ## 📥 Prebuilt Binaries
 
 | Platform | Architecture | File |
@@ -64,4 +56,4 @@ CSV conversion rows are `from,to,amount,result,date`. Add `-v` to print the rate
 | Linux    | aarch64      | [Download](https://github.com/tanjib028/currency_cli/releases/latest/download/currency_cli-aarch64-unknown-linux-musl.tar.gz) |
 | macOS    | x86_64       | [Download](https://github.com/tanjib028/currency_cli/releases/latest/download/currency-cli-x86_64-apple-darwin) |
 | macOS    | aarch64      | [Download](https://github.com/tanjib028/currency_cli/releases/latest/download/currency-cli-aarch64-apple-darwin) |
-| Windows  | x86_64       | [Releases](https://github.com/tanjib028/currency_cli/releases) (v1.1.0 and later) |
+| Windows  | x86_64       | [Download](https://github.com/tanjib028/currency_cli/releases/latest/download/currency-cli-x86_64-pc-windows-msvc.exe) |

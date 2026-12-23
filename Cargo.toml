@@ -1,6 +1,6 @@
 [package]
 name = "currency-cli"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2021"
 description = "Fast currency converter CLI with historical rates and cross-platform binaries"
 license = "MIT"

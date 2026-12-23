@@ -2,7 +2,8 @@ mod api;
 mod cli;
 
 use anyhow::{bail, Result};
-use api::{Conversion, RatesApi};
+use api::{Rate, RatesApi};
+use chrono::NaiveDate;
 use clap::Parser;
 use cli::{Cli, Commands, OutputFormat};
 use serde_json::{json, Value};
@@ -29,24 +30,52 @@ fn csv_field(field: &str) -> String {
     }
 }
 
-fn conversion_text(amount: f64, from: &str, to: &str, conversion: &Conversion) -> String {
-    format!("{amount:.4} {from} = {:.4} {to}", conversion.result)
+/// A rate applied to an amount.
+struct Conversion {
+    amount: f64,
+    from: String,
+    to: String,
+    result: f64,
+    date: String,
 }
 
-fn conversion_row(amount: f64, from: &str, to: &str, conversion: &Conversion) -> Vec<String> {
-    vec![
-        from.to_string(),
-        to.to_string(),
-        amount.to_string(),
-        conversion.result.to_string(),
-        conversion.date.clone(),
-    ]
-}
-
-fn log_rate(from: &str, to: &str, conversion: &Conversion) {
-    if let Some(info) = &conversion.info {
-        eprintln!("Rate {from} -> {to}: {} ({})", info.rate, conversion.date);
+impl Conversion {
+    fn text(&self) -> String {
+        // Show enough decimals that a small result, such as USD to BTC, isn't printed as zero.
+        let decimals = if self.result < 0.01 {
+            (3 - self.result.log10().floor() as i32).clamp(4, 20) as usize
+        } else {
+            4
+        };
+        format!("{:.4} {} = {:.decimals$} {}", self.amount, self.from, self.result, self.to)
     }
+
+    fn row(&self) -> Vec<String> {
+        vec![
+            self.from.clone(),
+            self.to.clone(),
+            self.amount.to_string(),
+            self.result.to_string(),
+            self.date.clone(),
+        ]
+    }
+}
+
+async fn convert(
+    api: &RatesApi,
+    amount: f64,
+    from: &str,
+    to: &str,
+    date: Option<NaiveDate>,
+    verbose: bool,
+) -> Result<Conversion> {
+    let Rate { rate, date } = api.rate(from, to, date).await?;
+    if verbose {
+        eprintln!("Rate {from} -> {to}: {rate} ({date})");
+    }
+    // Round to 12 significant digits to hide floating-point noise such as 93.49600000000001.
+    let result = format!("{:.11e}", amount * rate).parse()?;
+    Ok(Conversion { amount, from: from.to_string(), to: to.to_string(), result, date })
 }
 
 #[tokio::main]
@@ -56,51 +85,42 @@ async fn main() -> Result<()> {
 
     match cli.command {
         Commands::Convert { amount, from, to, date } => {
-            let conversion = api.convert(amount, &from, &to, date).await?;
-            if cli.verbose {
-                log_rate(&from, &to, &conversion);
-            }
-            let text = conversion_text(amount, &from, &to, &conversion);
+            let c = convert(&api, amount, &from, &to, date, cli.verbose).await?;
+            let text = c.text();
             let json = json!({
                 "text": text,
                 "amount": amount,
                 "from": from,
                 "to": to,
-                "date": conversion.date,
-                "result": conversion.result
+                "date": c.date,
+                "result": c.result
             });
-            let row = conversion_row(amount, &from, &to, &conversion);
-            print_output(cli.output, &text, &json, &[row]);
+            print_output(cli.output, &text, &json, &[c.row()]);
         }
         Commands::Multi { amount, from, tos, date } => {
-            let mut lines = Vec::new();
-            let mut json_rows = Vec::new();
-            let mut rows = Vec::new();
+            let mut done = Vec::new();
             for to in &tos {
-                match api.convert(amount, &from, to, date).await {
-                    Ok(conversion) => {
-                        if cli.verbose {
-                            log_rate(&from, to, &conversion);
-                        }
-                        lines.push(conversion_text(amount, &from, to, &conversion));
-                        json_rows.push(json!([from, to, amount, conversion.result, conversion.date]));
-                        rows.push(conversion_row(amount, &from, to, &conversion));
-                    }
+                match convert(&api, amount, &from, to, date, cli.verbose).await {
+                    Ok(conversion) => done.push(conversion),
                     Err(err) => eprintln!("Skipping {to}: {err:#}"),
                 }
             }
-            if !rows.is_empty() {
-                let text = lines.join("\n");
-                let json = json!({ "text": text, "rows": json_rows });
-                print_output(cli.output, &text, &json, &rows);
+            if !done.is_empty() {
+                let text = done.iter().map(Conversion::text).collect::<Vec<_>>().join("\n");
+                let json_rows: Vec<_> = done
+                    .iter()
+                    .map(|c| json!([c.from, c.to, c.amount, c.result, c.date]))
+                    .collect();
+                let rows: Vec<_> = done.iter().map(Conversion::row).collect();
+                print_output(cli.output, &text, &json!({ "text": text, "rows": json_rows }), &rows);
             }
-            let failed = tos.len() - rows.len();
+            let failed = tos.len() - done.len();
             if failed > 0 {
                 bail!("{failed} of {} conversions failed", tos.len());
             }
         }
         Commands::List => {
-            let symbols = api.symbols().await?;
+            let symbols = api.currencies().await?;
             let text = symbols
                 .iter()
                 .map(|(code, name)| format!("{code}  {name}"))
