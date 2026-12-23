@@ -32,13 +32,36 @@ Or build from source:
 git clone https://github.com/tanjib028/currency_cli.git
 cd currency_cli
 cargo build --release
+```
 
+## 🔑 API key
+
+Create your own key at [apilayer](https://apilayer.com/marketplace/exchangerates_data-api) and set it before running the tool:
+
+```bash
+export APILAYER_API_KEY="your-key"
+```
+
+Never commit your key to Git.
+
+## 💻 Usage
+
+```bash
+currency-cli convert 100 USD EUR
+currency-cli convert 100 USD EUR --date 2024-01-15
+currency-cli multi 100 USD EUR GBP JPY
+currency-cli list
+currency-cli -O json convert 100 USD EUR
+```
+
+CSV conversion rows are `from,to,amount,result,date`. Add `-v` to print the rate used.
 
 ## 📥 Prebuilt Binaries
 
 | Platform | Architecture | File |
 |----------|--------------|------|
-| Linux    | x86_64       | [Download](https://github.com/tanjib028/currency_cli/releases/download/v1.0.10/currency-cli-x86_64-unknown-linux-musl.tar.gz)  
-| Linux    | aarch64      | [Download](https://github.com/tanjib028/currency_cli/releases/download/v1.0.10/currency-cli-aarch64-unknown-linux-musl.tar.gz)  
-| macOS    | x86_64       | [Download](https://github.com/tanjib028/currency_cli/releases/download/v1.0.10/currency-cli-x86_64-apple-darwin)  
-| macOS    | aarch64      | [Download](https://github.com/tanjib028/currency_cli/releases/download/v1.0.10/currency-cli-aarch64-apple-darwin)
+| Linux    | x86_64       | [Download](https://github.com/tanjib028/currency_cli/releases/latest/download/currency_cli-x86_64-unknown-linux-musl.tar.gz) |
+| Linux    | aarch64      | [Download](https://github.com/tanjib028/currency_cli/releases/latest/download/currency_cli-aarch64-unknown-linux-musl.tar.gz) |
+| macOS    | x86_64       | [Download](https://github.com/tanjib028/currency_cli/releases/latest/download/currency-cli-x86_64-apple-darwin) |
+| macOS    | aarch64      | [Download](https://github.com/tanjib028/currency_cli/releases/latest/download/currency-cli-aarch64-apple-darwin) |
+| Windows  | x86_64       | [Releases](https://github.com/tanjib028/currency_cli/releases) (v1.1.0 and later) |
